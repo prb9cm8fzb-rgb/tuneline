@@ -149,7 +149,10 @@ export default function App() {
       ? game.songs.find((song) => song.id === activeAnswer.songId)
       : game.songs.find((song) => song.teamId === currentTeam.id && !game.answers.some((answer) => answer.songId === song.id))
     : undefined
-  const sortedTeams = useMemo(() => game ? [...game.teams].sort((a, b) => (b.guessingScore + b.timelineScore) - (a.guessingScore + a.timelineScore)) : [], [game])
+  const sortedTeams = useMemo(() => game ? [...game.teams].sort((a, b) =>
+    (b.guessingScore + b.timelineScore) - (a.guessingScore + a.timelineScore)
+      || b.timelineScore - a.timelineScore,
+  ) : [], [game])
 
   useEffect(() => {
     if (game?.phase === 'check' && activeAnswer) {
@@ -217,10 +220,8 @@ export default function App() {
     setError('')
     try {
       if (activeSong.spotifyUri) {
-        const route = await playSpotifyFragment(activeSong.spotifyUri, activeSong.fragmentStartMs)
-        setPlaybackNotice(route.kind === 'connect'
-          ? `Playing on Spotify Connect: ${route.deviceName}`
-          : 'No Spotify Connect device found. Playing in the TuneLine browser.')
+        await playSpotifyFragment(activeSong.spotifyUri, activeSong.fragmentStartMs)
+        setPlaybackNotice('Playing in the Spotify web player.')
       }
       setIsPlaying(true)
       setHasPlayed(true)

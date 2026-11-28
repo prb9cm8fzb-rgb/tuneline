@@ -26,78 +26,12 @@ let ready = false
 let currentDeviceId: string | null = null
 let sdkPromise: Promise<void> | null = null
 let initializationPromise: Promise<void> | null = null
-let currentPlaybackTarget: { kind: 'connect'; deviceId: string } | { kind: 'browser' } | null = null
-
-type SpotifyConnectDevice = {
-  id: string | null
-  name: string
-  type: string
-  is_active: boolean
-  is_restricted: boolean
-}
-
-export type SpotifyPlaybackRoute =
-  | { kind: 'connect'; deviceName: string }
-  | { kind: 'browser' }
 
 const spotifyApi = 'https://api.spotify.com/v1'
 
 function isIOSBrowser() {
   return /iPhone|iPad|iPod/i.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-}
-
-async function getConnectDevice(): Promise<SpotifyConnectDevice | null> {
-  const token = await validSpotifyToken()
-  const response = await fetch(`${spotifyApi}/me/player/devices`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (response.status === 204) return null
-  if (!response.ok) throw new Error(`Could not check Spotify Connect devices (${response.status}).`)
-
-  const { devices } = await response.json() as { devices: SpotifyConnectDevice[] }
-  const available = devices.filter((device) =>
-    device.id && !device.is_restricted && device.name.toLowerCase() !== 'tuneline',
-  )
-  return available.find((device) => device.is_active) ?? (available.length === 1 ? available[0] : null)
-}
-
-async function waitForActiveDevice(deviceId: string, token: string) {
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    const response = await fetch(`${spotifyApi}/me/player`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    if (response.status !== 204 && !response.ok) {
-      throw new Error(`Could not confirm the Spotify playback device (${response.status}).`)
-    }
-    if (response.ok) {
-      const state = await response.json() as { device?: { id?: string } }
-      if (state.device?.id === deviceId) return
-    }
-    await new Promise((resolve) => window.setTimeout(resolve, 250))
-  }
-  throw new Error('Spotify did not switch to the selected Connect device.')
-}
-
-async function waitForTrackPlaying(deviceId: string, uri: string, token: string) {
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    const response = await fetch(`${spotifyApi}/me/player`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    if (response.status !== 204 && !response.ok) {
-      throw new Error(`Could not confirm Spotify playback (${response.status}).`)
-    }
-    if (response.ok) {
-      const state = await response.json() as {
-        device?: { id?: string }
-        is_playing?: boolean
-        item?: { uri?: string } | null
-      }
-      if (state.device?.id === deviceId && state.is_playing && state.item?.uri === uri) return true
-    }
-    await new Promise((resolve) => window.setTimeout(resolve, 250))
-  }
-  return false
 }
 
 async function playOnBrowser(uri: string, startMs: number, activation?: Promise<{ error?: unknown }>) {
@@ -123,13 +57,12 @@ async function playOnBrowser(uri: string, startMs: number, activation?: Promise<
     body: JSON.stringify({ uris: [uri], position_ms: startMs }),
   })
   if (!play.ok) throw new Error(`Spotify could not start this track (${play.status}).`)
-  currentPlaybackTarget = { kind: 'browser' }
   if (!isIOSBrowser()) {
     try {
       await player.resume()
     } catch (reason) {
       const detail = reason instanceof Error ? ` ${reason.message}` : ''
-      throw new Error(`Spotify started the track, but the browser could not resume audio.${detail} Try Play Song again or use a Spotify Connect device.`)
+      throw new Error(`Spotify started the track, but the browser could not resume audio.${detail} Try Play Song again and check the browser's sound output.`)
     }
   }
 }
@@ -181,50 +114,14 @@ export function initializeSpotifyPlayer(): Promise<void> {
   return initializationPromise
 }
 
-export async function playSpotifyFragment(uri: string, startMs: number): Promise<SpotifyPlaybackRoute> {
+export async function playSpotifyFragment(uri: string, startMs: number): Promise<void> {
   const activation = player?.activateElement().then(
     () => ({}),
     (error: unknown) => ({ error }),
   )
-  const device = await getConnectDevice()
-  if (!device?.id) {
-    await playOnBrowser(uri, startMs, activation)
-    return { kind: 'browser' }
-  }
-
-  const token = await validSpotifyToken()
-  const transfer = await fetch(`${spotifyApi}/me/player`, {
-    method: 'PUT',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ device_ids: [device.id], play: false }),
-  })
-  if (!transfer.ok) throw new Error(`Could not select ${device.name} as the Spotify player (${transfer.status}).`)
-  await waitForActiveDevice(device.id, token)
-  const play = await fetch(`${spotifyApi}/me/player/play?device_id=${encodeURIComponent(device.id)}`, {
-    method: 'PUT',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ uris: [uri], position_ms: startMs }),
-  })
-  if (!play.ok) throw new Error(`Spotify could not start this track (${play.status}).`)
-  currentPlaybackTarget = { kind: 'connect', deviceId: device.id }
-  if (!await waitForTrackPlaying(device.id, uri, token)) {
-    await playOnBrowser(uri, startMs, activation)
-    return { kind: 'browser' }
-  }
-  return { kind: 'connect', deviceName: device.name }
+  await playOnBrowser(uri, startMs, activation)
 }
 
 export async function pauseSpotify() {
-  if (currentPlaybackTarget?.kind === 'connect') {
-    const token = await validSpotifyToken()
-    const response = await fetch(`${spotifyApi}/me/player/pause?device_id=${encodeURIComponent(currentPlaybackTarget.deviceId)}`, {
-      method: 'PUT',
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    if (!response.ok) throw new Error(`Could not pause Spotify Connect playback (${response.status}).`)
-    currentPlaybackTarget = null
-    return
-  }
   await player?.pause()
-  currentPlaybackTarget = null
 }

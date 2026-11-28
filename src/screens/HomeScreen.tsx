@@ -11,8 +11,8 @@ const rules = {
       ['Guess', 'Enter the artist, song title, and release year, then lock your answers.'],
       ['Reveal', 'Compare with the official answers. Your team marks Artist and Title correct or incorrect; TuneLine checks the year using your chosen tolerance.'],
       ['Score', 'Earn 1 point each for Artist, Title, and Year. A correct year also earns a timeline card and 1 bonus point — up to 4 points per song.'],
-      ['Grow the timeline', 'TuneLine places earned cards in order by the song’s actual release year. Then the next team takes a turn.'],
-      ['Win', 'After all songs, the team with the highest total wins: regular points plus timeline bonuses.'],
+      ['Grow your team timeline', 'Each team gets its own timeline. TuneLine places earned cards in order by the song’s actual release year.'],
+      ['Win', 'The highest total wins. If teams tie on points, the longer timeline wins; if still tied, it’s a draw.'],
     ],
   },
   nl: {
@@ -24,8 +24,8 @@ const rules = {
       ['Raad', 'Vul artiest, songtitel en releasejaar in en vergrendel je antwoorden.'],
       ['Onthul', 'Vergelijk met de officiële antwoorden. Je team markeert artiest en titel als goed of fout; TuneLine controleert het jaar met de gekozen marge.'],
       ['Scoor', 'Verdien 1 punt voor artiest, titel en jaar. Een goed jaar levert ook een tijdlijnkaart en 1 bonuspunt op — maximaal 4 punten per nummer.'],
-      ['Bouw de tijdlijn', 'TuneLine plaatst verdiende kaarten op volgorde van het echte releasejaar. Daarna is het volgende team aan de beurt.'],
-      ['Win', 'Na alle nummers wint het team met de meeste punten: reguliere punten plus tijdlijnbonussen.'],
+      ['Bouw jullie eigen tijdlijn', 'Elk team heeft een eigen tijdlijn. TuneLine zet verdiende kaarten op volgorde van het echte releasejaar.'],
+      ['Win', 'De hoogste totaalscore wint. Bij gelijke punten wint de langste tijdlijn; is die ook gelijk, dan is het gelijkspel.'],
     ],
   },
   es: {
@@ -37,8 +37,8 @@ const rules = {
       ['Adivina', 'Escribe el artista, el título y el año de lanzamiento; después, bloquea tus respuestas.'],
       ['Revela', 'Compara con las respuestas oficiales. Tu equipo marca Artista y Título como correctos o incorrectos; TuneLine comprueba el año según el margen elegido.'],
       ['Puntúa', 'Consigue 1 punto por Artista, Título y Año. Si aciertas el año, también ganas una tarjeta para la línea del tiempo y 1 punto extra: hasta 4 por canción.'],
-      ['Completa la línea del tiempo', 'TuneLine coloca las tarjetas por el año real de lanzamiento. Después juega el siguiente equipo.'],
-      ['Gana', 'Al terminar todas las canciones, gana el equipo con más puntos: puntos normales más bonus de la línea del tiempo.'],
+      ['Completa tu línea del tiempo', 'Cada equipo tiene su propia línea del tiempo. TuneLine ordena las tarjetas por el año real de lanzamiento.'],
+      ['Gana', 'Gana la puntuación total más alta. Si hay empate, gana quien tenga más tarjetas; si continúa, es empate.'],
     ],
   },
   de: {
@@ -50,8 +50,8 @@ const rules = {
       ['Raten', 'Gebt Interpret, Songtitel und Erscheinungsjahr ein und sperrt eure Antworten.'],
       ['Auflösen', 'Vergleicht mit den offiziellen Antworten. Euer Team markiert Interpret und Titel als richtig oder falsch; TuneLine prüft das Jahr mit der gewählten Toleranz.'],
       ['Punkte sammeln', 'Für Interpret, Titel und Jahr gibt es jeweils 1 Punkt. Ein richtiges Jahr bringt zusätzlich eine Zeitachsenkarte und 1 Bonuspunkt — höchstens 4 Punkte pro Song.'],
-      ['Zeitachse erweitern', 'TuneLine ordnet die Karten nach dem tatsächlichen Erscheinungsjahr ein. Danach ist das nächste Team an der Reihe.'],
-      ['Gewinnen', 'Nach allen Songs gewinnt das Team mit den meisten Punkten: reguläre Punkte plus Zeitachsen-Bonus.'],
+      ['Eure Team-Zeitachse', 'Jedes Team hat eine eigene Zeitachse. TuneLine ordnet die Karten nach dem tatsächlichen Erscheinungsjahr.'],
+      ['Gewinnen', 'Die höchste Gesamtpunktzahl gewinnt. Bei Gleichstand gewinnt das Team mit mehr Karten; sonst gibt es ein Unentschieden.'],
     ],
   },
   fr: {
@@ -63,8 +63,8 @@ const rules = {
       ['Deviner', 'Saisissez l’artiste, le titre et l’année de sortie, puis verrouillez vos réponses.'],
       ['Révéler', 'Comparez avec les réponses officielles. Votre équipe indique si l’artiste et le titre sont corrects ; TuneLine vérifie l’année selon la marge choisie.'],
       ['Marquer des points', 'Gagnez 1 point pour l’artiste, le titre et l’année. Une année correcte rapporte aussi une carte de frise chronologique et 1 point bonus — jusqu’à 4 points par chanson.'],
-      ['Compléter la frise', 'TuneLine place les cartes selon l’année de sortie réelle. Puis, c’est au tour de l’équipe suivante.'],
-      ['Gagner', 'À la fin des chansons, l’équipe avec le plus de points gagne : points classiques plus bonus de frise.'],
+      ['Votre frise d’équipe', 'Chaque équipe a sa propre frise. TuneLine classe les cartes selon l’année de sortie réelle.'],
+      ['Gagner', 'Le meilleur total gagne. En cas d’égalité, l’équipe avec le plus de cartes gagne ; sinon, c’est une égalité.'],
     ],
   },
 } as const
@@ -118,7 +118,7 @@ export default function HomeScreen({ canContinue, onStart, onContinue }: {
         <section className="home-copy">
           <p className="eyebrow"><span className="live-dot" /> THE MUSIC TIMELINE GAME</p>
           <h1>Hear it.<br /><span>Name it.</span><br />Place it.</h1>
-          <p className="home-description">A little music knowledge. A lot of good memories. Take turns naming each track; TuneLine checks your answers and grows a shared timeline.</p>
+          <p className="home-description">A little music knowledge. A lot of good memories. Take turns naming each track; TuneLine checks your answers and builds a timeline for every team.</p>
           <div className="home-actions">
             <PrimaryButton onClick={onStart}>START A NEW GAME <span>↗</span></PrimaryButton>
             {canContinue && <PrimaryButton variant="secondary" onClick={onContinue}>CONTINUE GAME <span>↗</span></PrimaryButton>}

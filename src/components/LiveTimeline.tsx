@@ -10,27 +10,41 @@ export default function LiveTimeline({ songs, answers, teams }: {
     .map((answer) => ({
       answer,
       song: songs.find((song) => song.id === answer.songId),
-      team: teams.find((team) => team.id === answer.teamId),
     }))
-    .filter((card): card is { answer: RoundAnswer; song: Song; team: Team } => Boolean(card.song && card.team))
-    .sort((a, b) => a.song.releaseYear - b.song.releaseYear || a.answer.roundNumber - b.answer.roundNumber)
-  const cardCount = earnedCards.length
+    .filter((card): card is { answer: RoundAnswer; song: Song } => Boolean(card.song))
+  const cardsByTeam = teams.map((team) => ({
+    team,
+    cards: earnedCards
+      .filter(({ answer }) => answer.teamId === team.id)
+      .sort((a, b) => a.song.releaseYear - b.song.releaseYear || a.answer.roundNumber - b.answer.roundNumber),
+  }))
 
   return (
-    <section className="live-timeline" aria-label="Your timeline">
-      <div className="live-timeline-heading"><strong>YOUR TIMELINE</strong><span>{cardCount} {cardCount === 1 ? 'card' : 'cards'} · +{cardCount} bonus {cardCount === 1 ? 'point' : 'points'}</span></div>
-      {earnedCards.length ? (
-        <div className="live-timeline-track">
-          {earnedCards.map(({ answer, song, team }) => (
-            <article className="live-timeline-card" key={answer.id} style={{ borderColor: team.color }} aria-label={`${song.title}, ${song.releaseYear}, earned by ${team.player1} and ${team.player2}`}>
-              <strong>{song.artist}</strong>
-              <span>{song.title}</span>
-              <b>{song.releaseYear}</b>
-              <small>♫ ROUND {answer.roundNumber} · {team.player1} &amp; {team.player2}</small>
-            </article>
-          ))}
-        </div>
-      ) : <p className="empty-timeline">Your first correct year adds a card here.</p>}
+    <section className="live-timeline" aria-label="Team timelines">
+      <div className="live-timeline-heading"><strong>TEAM TIMELINES</strong><span>Each team builds its own timeline</span></div>
+      <div className="live-timeline-teams">
+        {cardsByTeam.map(({ team, cards }) => (
+          <div className="live-timeline-team" key={team.id}>
+            <div className="live-timeline-team-heading">
+              <span className="team-dot" style={{ backgroundColor: team.color }} />
+              <strong>{team.player1} &amp; {team.player2}</strong>
+              <small>{cards.length} {cards.length === 1 ? 'CARD' : 'CARDS'}</small>
+            </div>
+            {cards.length ? (
+              <div className="live-timeline-track">
+                {cards.map(({ answer, song }) => (
+                  <article className="live-timeline-card" key={answer.id} style={{ borderColor: team.color }} aria-label={`${song.title}, ${song.releaseYear}`}>
+                    <strong>{song.artist}</strong>
+                    <span>{song.title}</span>
+                    <b>{song.releaseYear}</b>
+                    <small>♫ ROUND {answer.roundNumber}</small>
+                  </article>
+                ))}
+              </div>
+            ) : <p className="empty-timeline">No cards yet</p>}
+          </div>
+        ))}
+      </div>
     </section>
   )
 }

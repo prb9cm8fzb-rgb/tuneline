@@ -110,6 +110,13 @@
 .live-timeline { flex: 0 0 30%; min-height: 135px; max-height: 30%; width: 100%; overflow: hidden; border-top: 1px solid var(--line); padding-top: 11px; }
 .game-stage-playing-result .game-stage-main { flex-basis: 75%; }
 .game-stage-playing-result .live-timeline { flex-basis: 25%; max-height: 25%; }
+.live-timeline-teams { height: calc(100% - 24px); overflow-y: auto; }
+.live-timeline-team { min-height: 104px; display: flex; align-items: stretch; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.live-timeline-team-heading { flex: 0 0 190px; display: flex; align-items: center; gap: 9px; min-width: 0; }
+.live-timeline-team-heading strong { min-width: 0; overflow: hidden; color: var(--paper); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.live-timeline-team-heading small { margin-left: auto; color: var(--muted); font-size: 10px; white-space: nowrap; }
+.live-timeline-team .live-timeline-track { flex: 1; height: auto; min-width: 0; }
+.live-timeline-team .empty-timeline { align-self: center; margin: 0; font-size: 13px; }
 .live-timeline-heading { display: flex; justify-content: space-between; align-items: baseline; color: var(--lime); font-size: 9px; letter-spacing: 1.3px; }
 .live-timeline-heading span { color: var(--muted); font-size: 8px; letter-spacing: .5px; }
 .live-timeline-track { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; height: calc(100% - 23px); padding: 9px 2px 3px; }
@@ -243,6 +250,8 @@
 .final-score-list { width: 100%; text-align: left; margin: 28px 0 22px; border-top: 1px solid var(--line); }
 .final-score-row { min-height: 56px; padding: 9px 13px; display: grid; grid-template-columns: 30px 12px minmax(140px,1fr) auto; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
 .final-score-row.winner { background: rgba(196,244,90,.07); }
+.final-score-row.tie { background: rgba(232,255,47,.07); }
+.final-score-row.tie .final-team-names small { color: var(--paper); }
 .final-rank { font-size: 10px; color: var(--muted); }
 .final-team-names { font-size: 12px; }
 .final-team-names small { margin-left: 10px; font-size: 7px; color: var(--lime); letter-spacing: 1px; }
@@ -446,6 +455,11 @@
   .setup-panel { width: min(560px, 100%); }
   .live-timeline-card { flex-basis: 175px; }
   .live-timeline-card small { font-size: 9px; }
+  .live-timeline-team { min-height: 92px; gap: 8px; }
+  .live-timeline-team-heading { flex-basis: 118px; flex-wrap: wrap; align-content: center; gap: 5px; }
+  .live-timeline-team-heading strong { flex-basis: calc(100% - 18px); font-size: 11px; }
+  .live-timeline-team-heading small { margin-left: 18px; font-size: 9px; }
+  .live-timeline-team .live-timeline-card { flex-basis: 140px; }
   .stage-description { font-size: 15px; }
   .comparison-head { font-size: 9px; }
   .comparison-row > b, .comparison-label { font-size: 12px; }
