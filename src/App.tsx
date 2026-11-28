@@ -6,7 +6,7 @@ import {
 import { db } from './services/database'
 import { completeSpotifyAuth, connectSpotify, getSpotifyToken, spotifyConfigured } from './services/spotifyAuth'
 import { getPlaylistSongs, getPlaylists, type SpotifyPlaylist } from './services/spotifyApi'
-import { initializeSpotifyPlayer, pauseSpotify, playSpotifyFragment } from './services/spotifyPlayer'
+import { initializeSpotifyPlayer, pauseSpotify, playSpotifyFragment, resumeSpotifyPlayback } from './services/spotifyPlayer'
 import AppHeader from './components/AppHeader'
 import LiveTimeline from './components/LiveTimeline'
 import Scoreboard from './components/Scoreboard'
@@ -69,6 +69,7 @@ export default function App() {
   const [loadingSongs, setLoadingSongs] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [hasPlayed, setHasPlayed] = useState(false)
+  const [needsPlaybackTap, setNeedsPlaybackTap] = useState(false)
   const [playbackNotice, setPlaybackNotice] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(20)
   const [answerChoices, setAnswerChoices] = useState<{ artist: boolean | null; title: boolean | null }>({ artist: null, title: null })
@@ -218,20 +219,39 @@ export default function App() {
     setSecondsLeft(game.settings.fragmentDuration)
     setPlaybackNotice('')
     setError('')
+    let needsTap = false
     try {
       if (activeSong.spotifyUri) {
-        await playSpotifyFragment(activeSong.spotifyUri, activeSong.fragmentStartMs)
-        setPlaybackNotice('Playing in the Spotify web player.')
+        needsTap = await playSpotifyFragment(activeSong.spotifyUri, activeSong.fragmentStartMs)
+        setNeedsPlaybackTap(needsTap)
+        setPlaybackNotice(needsTap
+          ? 'Tap once more to start Spotify audio on this iPad.'
+          : 'Playing in the Spotify web player.')
+      } else {
+        setNeedsPlaybackTap(false)
       }
-      setIsPlaying(true)
+      setIsPlaying(!needsTap)
       setHasPlayed(true)
     } catch (reason) {
       setIsPlaying(false)
       setHasPlayed(false)
+      setNeedsPlaybackTap(false)
       setError(reason instanceof Error ? reason.message : 'Spotify playback could not start.')
       return
     }
     await save({ ...game, phase: 'listen' })
+  }
+
+  const resumeListening = async () => {
+    try {
+      await resumeSpotifyPlayback()
+      setNeedsPlaybackTap(false)
+      setPlaybackNotice('Playing in the Spotify web player.')
+      setIsPlaying(true)
+      setError('')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Spotify could not resume audio.')
+    }
   }
 
   const lockAnswer = async (artist: string, title: string, year: string) => {
@@ -321,6 +341,7 @@ export default function App() {
     try {
       setIsPlaying(false)
       setHasPlayed(false)
+      setNeedsPlaybackTap(false)
       setSecondsLeft(current.settings.fragmentDuration)
       setPlaybackNotice('')
       let playbackError = ''
@@ -452,7 +473,7 @@ export default function App() {
                 round={game.currentRoundNumber}
                 total={game.settings.songsPerTeam}
                 duration={game.settings.fragmentDuration}
-                onReady={() => { setSecondsLeft(game.settings.fragmentDuration); setHasPlayed(false); setIsPlaying(false); setPlaybackNotice(''); updateGame((current) => ({ ...current, phase: 'listen' })) }}
+                onReady={() => { setSecondsLeft(game.settings.fragmentDuration); setHasPlayed(false); setIsPlaying(false); setNeedsPlaybackTap(false); setPlaybackNotice(''); updateGame((current) => ({ ...current, phase: 'listen' })) }}
               />
             )}
             {game.phase === 'listen' && currentTeam && (
@@ -464,8 +485,10 @@ export default function App() {
                 secondsLeft={secondsLeft}
                 isPlaying={isPlaying}
                 hasPlayed={hasPlayed}
+                needsPlaybackTap={needsPlaybackTap}
                 playbackNotice={playbackNotice}
                 onPlay={() => void startListening()}
+                onResumePlayback={() => void resumeListening()}
                 onContinue={() => updateGame((current) => ({ ...current, phase: 'answer' }))}
               />
             )}

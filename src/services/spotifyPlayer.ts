@@ -10,10 +10,14 @@ declare global {
         connect: () => Promise<boolean>
         disconnect: () => void
         activateElement: () => Promise<void>
-        addListener: (event: string, callback: (data: { device_id?: string }) => void) => boolean
+        addListener: (event: string, callback: (data: { device_id?: string; message?: string }) => void) => boolean
         pause: () => Promise<void>
         resume: () => Promise<void>
         seek: (position: number) => Promise<void>
+        getCurrentState: () => Promise<{
+          paused: boolean
+          track_window: { current_track: { uri: string } }
+        } | null>
       }
     }
   }
@@ -26,6 +30,8 @@ let ready = false
 let currentDeviceId: string | null = null
 let sdkPromise: Promise<void> | null = null
 let initializationPromise: Promise<void> | null = null
+let lastPlaybackError: string | null = null
+let requestedTrackUri: string | null = null
 
 const spotifyApi = 'https://api.spotify.com/v1'
 
@@ -37,6 +43,7 @@ function isIOSBrowser() {
 async function playOnBrowser(uri: string, startMs: number, activation?: Promise<{ error?: unknown }>) {
   await initializeSpotifyPlayer()
   if (!player || !currentDeviceId) throw new Error('Spotify player is not ready.')
+  lastPlaybackError = null
   if (activation) {
     const result = await activation
     if (result.error) throw result.error
@@ -57,14 +64,39 @@ async function playOnBrowser(uri: string, startMs: number, activation?: Promise<
     body: JSON.stringify({ uris: [uri], position_ms: startMs }),
   })
   if (!play.ok) throw new Error(`Spotify could not start this track (${play.status}).`)
+  requestedTrackUri = uri
   if (!isIOSBrowser()) {
-    try {
-      await player.resume()
-    } catch (reason) {
-      const detail = reason instanceof Error ? ` ${reason.message}` : ''
-      throw new Error(`Spotify started the track, but the browser could not resume audio.${detail} Try Play Song again and check the browser's sound output.`)
-    }
+    await resumeBrowserPlayback()
+    return false
   }
+  return true
+}
+
+async function waitForBrowserPlayback() {
+  if (!player || !requestedTrackUri) throw new Error('Spotify browser player is not ready.')
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    if (lastPlaybackError) throw new Error(`Spotify could not play this track: ${lastPlaybackError}`)
+    const state = await player.getCurrentState()
+    if (state?.track_window.current_track.uri === requestedTrackUri && !state.paused) return
+    await new Promise((resolve) => window.setTimeout(resolve, 250))
+  }
+  if (lastPlaybackError) throw new Error(`Spotify could not play this track: ${lastPlaybackError}`)
+  throw new Error('Spotify did not confirm audio playback. Try tapping Play Song again.')
+}
+
+async function resumeBrowserPlayback() {
+  if (!player) throw new Error('Spotify browser player is not ready.')
+  try {
+    await player.resume()
+  } catch (reason) {
+    const detail = reason instanceof Error ? ` ${reason.message}` : ''
+    throw new Error(`Spotify could not resume audio.${detail} Try again and check the browser's sound output.`)
+  }
+  await waitForBrowserPlayback()
+}
+
+export async function resumeSpotifyPlayback() {
+  await resumeBrowserPlayback()
 }
 
 function loadSpotifySdk(): Promise<void> {
@@ -96,6 +128,12 @@ export function initializeSpotifyPlayer(): Promise<void> {
       volume: 0.8,
     })
     player.addListener('ready', ({ device_id }) => { currentDeviceId = device_id ?? null })
+    player.addListener('playback_error', ({ message }) => {
+      lastPlaybackError = message ?? 'Spotify could not play this track.'
+    })
+    player.addListener('autoplay_failed', () => {
+      lastPlaybackError = 'The browser blocked playback. Tap the audio button to start it.'
+    })
     const connected = await player.connect()
     if (!connected) throw new Error('Spotify could not connect to this device.')
     await new Promise<void>((resolve) => {
@@ -114,12 +152,12 @@ export function initializeSpotifyPlayer(): Promise<void> {
   return initializationPromise
 }
 
-export async function playSpotifyFragment(uri: string, startMs: number): Promise<void> {
+export async function playSpotifyFragment(uri: string, startMs: number): Promise<boolean> {
   const activation = player?.activateElement().then(
     () => ({}),
     (error: unknown) => ({ error }),
   )
-  await playOnBrowser(uri, startMs, activation)
+  return playOnBrowser(uri, startMs, activation)
 }
 
 export async function pauseSpotify() {
