@@ -106,10 +106,10 @@
 .stage-wide { padding-inline: 8vw; }
 .game-stage-main { width: 100%; min-height: 100%; display: flex; justify-content: center; align-items: center; }
 .game-stage-playing { min-height: calc(100vh - 78px); padding: 0 3vw 14px; display: flex; flex-direction: column; align-items: stretch; justify-content: stretch; }
-.game-stage-playing .game-stage-main { flex: 1 1 70%; min-height: 0; padding: 8px 2vw 4px; overflow-y: auto; }
-.live-timeline { flex: 0 0 30%; min-height: 135px; max-height: 30%; width: 100%; overflow: hidden; border-top: 1px solid var(--line); padding-top: 11px; }
-.game-stage-playing-result .game-stage-main { flex-basis: 75%; }
-.game-stage-playing-result .live-timeline { flex-basis: 25%; max-height: 25%; }
+.game-stage-playing .game-stage-main { flex: 1 1 65%; min-height: 0; padding: 8px 2vw 4px; overflow-y: auto; }
+.live-timeline { flex: 0 0 35%; min-height: 135px; max-height: 35%; width: 100%; overflow: hidden; border-top: 1px solid var(--line); padding-top: 11px; }
+.game-stage-playing-result .game-stage-main { flex-basis: 70%; }
+.game-stage-playing-result .live-timeline { flex-basis: 30%; max-height: 30%; }
 .live-timeline-teams { height: calc(100% - 24px); overflow-y: auto; }
 .live-timeline-team { min-height: 104px; display: flex; align-items: stretch; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .live-timeline-team-heading { flex: 0 0 190px; display: flex; align-items: center; gap: 9px; min-width: 0; }
@@ -301,8 +301,8 @@
   .game-stage { min-height: calc(100vh - 62px); padding: 28px 20px; align-items: flex-start; }
   .game-stage-main { min-height: 0; }
   .game-stage-playing { min-height: calc(100vh - 62px); padding: 0 14px 10px; align-items: stretch; }
-  .game-stage-playing .game-stage-main { flex-basis: 70%; padding: 17px 3px 12px; align-items: center; }
-  .live-timeline { flex-basis: 30%; min-height: 115px; max-height: 30%; padding-top: 9px; }
+  .game-stage-playing .game-stage-main { flex-basis: 65%; padding: 17px 3px 12px; align-items: center; }
+  .live-timeline { flex-basis: 35%; min-height: 115px; max-height: 35%; padding-top: 9px; }
   .live-timeline-card { flex-basis: 125px; padding: 6px 7px; }
   .stage-content { margin: auto; }
   .stage-content h2, .setup-panel h2 { font-size: 35px; }
