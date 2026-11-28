@@ -65,11 +65,7 @@ async function playOnBrowser(uri: string, startMs: number, activation?: Promise<
   })
   if (!play.ok) throw new Error(`Spotify could not start this track (${play.status}).`)
   requestedTrackUri = uri
-  if (!isIOSBrowser()) {
-    await resumeBrowserPlayback()
-    return false
-  }
-  return true
+  if (!isIOSBrowser()) await resumeBrowserPlayback()
 }
 
 async function waitForBrowserPlayback() {
@@ -93,10 +89,6 @@ async function resumeBrowserPlayback() {
     throw new Error(`Spotify could not resume audio.${detail} Try again and check the browser's sound output.`)
   }
   await waitForBrowserPlayback()
-}
-
-export async function resumeSpotifyPlayback() {
-  await resumeBrowserPlayback()
 }
 
 function loadSpotifySdk(): Promise<void> {
@@ -152,12 +144,12 @@ export function initializeSpotifyPlayer(): Promise<void> {
   return initializationPromise
 }
 
-export async function playSpotifyFragment(uri: string, startMs: number): Promise<boolean> {
+export async function playSpotifyFragment(uri: string, startMs: number): Promise<void> {
   const activation = player?.activateElement().then(
     () => ({}),
     (error: unknown) => ({ error }),
   )
-  return playOnBrowser(uri, startMs, activation)
+  await playOnBrowser(uri, startMs, activation)
 }
 
 export async function pauseSpotify() {
