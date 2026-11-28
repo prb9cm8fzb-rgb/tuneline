@@ -48,7 +48,7 @@ export async function getPlaylists(): Promise<SpotifyPlaylist[]> {
 
 export async function getPlaylistSongs(playlistId: string): Promise<Song[]> {
   const result: Song[] = []
-  let path: string | null = `/playlists/${encodeURIComponent(playlistId)}/items?limit=50&fields=items(item(type,id,uri,name,artists(name),album(release_date))),next`
+  let path: string | null = `/playlists/${encodeURIComponent(playlistId)}/items?market=from_token&limit=50&fields=items(item(type,id,uri,is_playable,name,artists(name),album(release_date))),next`
   while (path) {
     let page: {
       items: Array<{
@@ -56,6 +56,7 @@ export async function getPlaylistSongs(playlistId: string): Promise<Song[]> {
           type?: string
           id?: string
           uri?: string
+          is_playable?: boolean
           name?: string
           artists?: Array<{ name: string }>
           album?: { release_date?: string | null }
@@ -63,6 +64,7 @@ export async function getPlaylistSongs(playlistId: string): Promise<Song[]> {
         track?: null | {
           id?: string
           uri?: string
+          is_playable?: boolean
           name?: string
           artists?: Array<{ name: string }>
           album?: { release_date?: string | null }
@@ -80,7 +82,7 @@ export async function getPlaylistSongs(playlistId: string): Promise<Song[]> {
     }
     for (const playlistItem of page.items) {
       const track = playlistItem.item ?? playlistItem.track
-      if (!track?.id || !track.uri || !track.name || !track.artists?.[0]?.name) continue
+      if (!track?.id || !track.uri || track.is_playable === false || !track.name || !track.artists?.[0]?.name) continue
       const releaseDate = track.album?.release_date
       if (!releaseDate) continue
       const year = Number(releaseDate.slice(0, 4))
