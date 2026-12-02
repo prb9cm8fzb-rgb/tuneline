@@ -34,6 +34,7 @@ function makeTeams(count: number): Team[] {
     color: teamColors[index],
     player1: '',
     player2: '',
+    players: ['', '', '', ''],
     guessingScore: 0,
     timelineScore: 0,
   }))
@@ -181,10 +182,6 @@ export default function App() {
 
   const beginMusicSelection = async () => {
     if (!game) return
-    if (game.teams.some((team) => !team.player1.trim() || !team.player2.trim())) {
-      setError('Add both player names for every team to continue.')
-      return
-    }
     await save({ ...game, phase: 'music' })
   }
 

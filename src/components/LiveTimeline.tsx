@@ -1,4 +1,4 @@
-import type { RoundAnswer, Song, Team } from '../models/gameTypes'
+import { getTeamName, type RoundAnswer, type Song, type Team } from '../models/gameTypes'
 
 export default function LiveTimeline({ songs, answers, teams }: {
   songs: Song[]
@@ -27,7 +27,7 @@ export default function LiveTimeline({ songs, answers, teams }: {
           <div className="live-timeline-team" key={team.id}>
             <div className="live-timeline-team-heading">
               <span className="team-dot" style={{ backgroundColor: team.color }} />
-              <strong>{team.player1} &amp; {team.player2}</strong>
+              <strong>{getTeamName(team, `Team ${team.id}`)}</strong>
               <small>{cards.length} {cards.length === 1 ? 'CARD' : 'CARDS'}</small>
             </div>
             {cards.length ? (

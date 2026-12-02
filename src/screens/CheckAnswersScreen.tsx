@@ -1,8 +1,7 @@
-import type { RoundAnswer, Song, YearTolerance } from '../models/gameTypes'
+import { getTeamName, type RoundAnswer, type Song, type Team, type YearTolerance } from '../models/gameTypes'
 import { isYearCorrect, scoreAnswer } from '../store/gameStore'
 import PrimaryButton from '../components/PrimaryButton'
 import TeamBadge from '../components/TeamBadge'
-import type { Team } from '../models/gameTypes'
 
 function CheckToggle({ value, onChange }: { value: boolean | null; onChange: (value: boolean) => void }) {
   return (
@@ -77,7 +76,7 @@ export default function CheckAnswersScreen({ answer, song, team, round, toleranc
             <span>ROUND TOTAL<small>{scoreAnswer(answer)}/3 REGULAR + {Number(answer.yearCorrect)} TIMELINE BONUS</small></span>
             <strong>{scoreAnswer(answer) + Number(answer.yearCorrect)} <small> / 4 POINTS</small></strong>
           </div>
-          <div className="stage-actions"><span className="tolerance-note">{team.player1.toUpperCase()} &amp; {team.player2.toUpperCase()}</span><PrimaryButton onClick={onNext}>{nextLabel} <span>↗</span></PrimaryButton></div>
+          <div className="stage-actions"><span className="tolerance-note">{getTeamName(team, 'Unnamed team').toUpperCase()}</span><PrimaryButton onClick={onNext}>{nextLabel} <span>↗</span></PrimaryButton></div>
         </>
       ) : (
         <div className="stage-actions"><span className="tolerance-note">YEAR CHECKED AUTOMATICALLY</span><PrimaryButton onClick={onLock}>CONFIRM SCORE <span>↗</span></PrimaryButton></div>

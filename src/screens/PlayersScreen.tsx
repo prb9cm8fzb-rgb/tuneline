@@ -13,10 +13,13 @@ export default function PlayersScreen({ teams, onUpdateTeam, onBack, onNext }: {
     <div className="stage-content">
       <div className="step-kicker">01 / TEAM SETUP</div>
       <h2>Who's playing?</h2>
-      <p className="stage-description">Pick a color and add both players. Your team name is made from your names.</p>
+      <p className="stage-description">Pick a color and enter 1-4 player names. All names are optional.</p>
       <div className="team-grid">
         {teams.map((team, index) => {
           const used = teams.filter((other) => other.id !== team.id).map((other) => other.color)
+          const players = Array.from({ length: 4 }, (_, playerIndex) =>
+            team.players?.[playerIndex] ?? (playerIndex === 0 ? team.player1 : playerIndex === 1 ? team.player2 : ''),
+          )
           return <article className="team-editor" key={team.id}>
             <div className="team-editor-head"><span>TEAM {String(index + 1).padStart(2, '0')}</span><span className="color-preview" style={{ backgroundColor: team.color }} /></div>
             <div className="color-options">
@@ -25,8 +28,19 @@ export default function PlayersScreen({ teams, onUpdateTeam, onBack, onNext }: {
               ))}
             </div>
             <div className="player-fields">
-              <AnswerField label="PLAYER 1" value={team.player1} placeholder="e.g. Alex" onChange={(value) => onUpdateTeam(team.id, { player1: value })} />
-              <AnswerField label="PLAYER 2" value={team.player2} placeholder="e.g. Sam" onChange={(value) => onUpdateTeam(team.id, { player2: value })} />
+              {players.map((player, playerIndex) => (
+                <AnswerField
+                  key={playerIndex}
+                  label={`PLAYER ${playerIndex + 1}`}
+                  value={player}
+                  placeholder={['e.g. Alex', 'e.g. Sam', 'e.g. Jamie', 'e.g. Taylor'][playerIndex]}
+                  onChange={(value) => {
+                    const updatedPlayers = [...players]
+                    updatedPlayers[playerIndex] = value
+                    onUpdateTeam(team.id, { players: updatedPlayers, player1: updatedPlayers[0], player2: updatedPlayers[1] })
+                  }}
+                />
+              ))}
             </div>
           </article>
         })}

@@ -20,8 +20,18 @@ export interface Team {
   color: string
   player1: string
   player2: string
+  players?: string[]
   guessingScore: number
   timelineScore: number
+}
+
+export function getTeamPlayers(team: Team): string[] {
+  const players = team.players ?? [team.player1, team.player2]
+  return players.map((player) => player.trim()).filter(Boolean)
+}
+
+export function getTeamName(team: Team, fallback = 'Team'): string {
+  return getTeamPlayers(team).join(' & ') || fallback
 }
 
 export interface Song {
