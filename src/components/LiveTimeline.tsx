@@ -1,10 +1,12 @@
 import { getTeamName, type RoundAnswer, type Song, type Team } from '../models/gameTypes'
+import { useLanguage } from '../i18n'
 
 export default function LiveTimeline({ songs, answers, teams }: {
   songs: Song[]
   answers: RoundAnswer[]
   teams: Team[]
 }) {
+  const { t } = useLanguage()
   const earnedCards = answers
     .filter((answer) => answer.completed && answer.yearCorrect)
     .map((answer) => ({
@@ -20,15 +22,15 @@ export default function LiveTimeline({ songs, answers, teams }: {
   }))
 
   return (
-    <section className="live-timeline" aria-label="Team timelines">
-      <div className="live-timeline-heading"><strong>TEAM TIMELINES</strong><span>Each team builds its own timeline</span></div>
+    <section className="live-timeline" aria-label={t.timeline.ariaLabel}>
+      <div className="live-timeline-heading"><strong>{t.timeline.heading}</strong><span>{t.timeline.description}</span></div>
       <div className="live-timeline-teams">
         {cardsByTeam.map(({ team, cards }) => (
           <div className="live-timeline-team" key={team.id}>
             <div className="live-timeline-team-heading">
               <span className="team-dot" style={{ backgroundColor: team.color }} />
-              <strong>{getTeamName(team, `Team ${team.id}`)}</strong>
-              <small>{cards.length} {cards.length === 1 ? 'CARD' : 'CARDS'}</small>
+              <strong>{getTeamName(team, `${t.common.team} ${team.id}`)}</strong>
+              <small>{t.timeline.cardCount(cards.length)}</small>
             </div>
             {cards.length ? (
               <div className="live-timeline-track">
@@ -37,11 +39,11 @@ export default function LiveTimeline({ songs, answers, teams }: {
                     <strong>{song.artist}</strong>
                     <span>{song.title}</span>
                     <b>{song.releaseYear}</b>
-                    <small>♫ ROUND {answer.roundNumber}</small>
+                    <small>{t.timeline.round(answer.roundNumber)}</small>
                   </article>
                 ))}
               </div>
-            ) : <p className="empty-timeline">No cards yet</p>}
+            ) : <p className="empty-timeline">{t.timeline.empty}</p>}
           </div>
         ))}
       </div>

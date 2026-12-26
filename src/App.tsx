@@ -20,6 +20,7 @@ import AnswerScreen from './screens/AnswerScreen'
 import CheckAnswersScreen from './screens/CheckAnswersScreen'
 import FinalScoreScreen from './screens/FinalScoreScreen'
 import GameReviewScreen from './screens/GameReviewScreen'
+import { localizeErrorMessage, useLanguage } from './i18n'
 
 const defaultSettings: GameSettings = {
   numberOfTeams: 2,
@@ -56,6 +57,11 @@ function freshId() {
 }
 
 export default function App() {
+  const { t, language } = useLanguage()
+  const translationsRef = useRef(t)
+  translationsRef.current = t
+  const languageRef = useRef(language)
+  languageRef.current = language
   const [game, setGame] = useState<Game | null>(null)
   const gameRef = useRef<Game | null>(null)
   const writesRef = useRef<Promise<unknown>>(Promise.resolve())
@@ -91,9 +97,9 @@ export default function App() {
       })
       setError('')
     } catch (reason) {
-      setError(reason instanceof Error ? `Could not save this game: ${reason.message}` : 'Could not save this game locally.')
+      setError(reason instanceof Error ? t.errors.save(localizeErrorMessage(reason.message, language)) : t.errors.saveLocal)
     }
-  }, [])
+  }, [language, t])
 
   const updateGame = useCallback((updater: (current: Game) => Game) => {
     const current = gameRef.current
@@ -109,11 +115,17 @@ export default function App() {
         if (active) setUnfinishedGames(games.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)))
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? `Could not load saved games: ${reason.message}` : 'Could not load saved games.')
+        if (active) setError(reason instanceof Error
+          ? translationsRef.current.errors.loadSaved(localizeErrorMessage(reason.message, languageRef.current))
+          : translationsRef.current.errors.loadSavedFallback)
       })
     void completeSpotifyAuth()
       .then((token) => { if (active) setSpotifyConnected(Boolean(token)) })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Spotify sign-in failed.') })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error
+          ? localizeErrorMessage(reason.message, languageRef.current)
+          : translationsRef.current.errors.signIn)
+      })
     return () => { active = false }
   }, [])
 
@@ -123,7 +135,9 @@ export default function App() {
       if (remaining <= 1) {
         window.clearInterval(timer)
         setIsPlaying(false)
-        void pauseSpotify().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not pause Spotify.'))
+        void pauseSpotify().catch((reason: unknown) => setError(reason instanceof Error
+          ? localizeErrorMessage(reason.message, languageRef.current)
+          : translationsRef.current.errors.pauseSpotify))
         return 0
       }
       return remaining - 1
@@ -135,10 +149,14 @@ export default function App() {
     if (game?.phase !== 'music' || !spotifyConnected) return
     setLoadingPlaylists(true)
     void initializeSpotifyPlayer()
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Spotify player could not be initialized.'))
+      .catch((reason: unknown) => setError(reason instanceof Error
+        ? localizeErrorMessage(reason.message, languageRef.current)
+        : translationsRef.current.errors.initializeSpotify))
     void getPlaylists()
       .then(setPlaylists)
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load Spotify playlists.'))
+      .catch((reason: unknown) => setError(reason instanceof Error
+        ? localizeErrorMessage(reason.message, languageRef.current)
+        : translationsRef.current.errors.loadPlaylists))
       .finally(() => setLoadingPlaylists(false))
   }, [game?.phase, spotifyConnected])
 
@@ -193,7 +211,7 @@ export default function App() {
     const source = demo ? makeDemoSongs(game.teams, game.settings.songsPerTeam) : shuffledSpotifySongs.slice(0, songsNeeded)
     const spareSongs = demo ? [] : shuffledSpotifySongs.slice(songsNeeded)
     if (source.length < songsNeeded) {
-      setError(`This playlist has ${source.length} usable tracks; ${songsNeeded} are needed. Choose a larger playlist.`)
+      setError(t.errors.playlistSize(source.length, songsNeeded))
       return
     }
     const assignedSongs = source.map((song, index) => ({
@@ -222,14 +240,14 @@ export default function App() {
     try {
       if (activeSong.spotifyUri) {
         await playSpotifyFragment(activeSong.spotifyUri, activeSong.fragmentStartMs)
-        setPlaybackNotice('Playing in the Spotify web player.')
+        setPlaybackNotice(t.playback.playing)
       }
       setIsPlaying(true)
       setHasPlayed(true)
     } catch (reason) {
       setIsPlaying(false)
       setHasPlayed(false)
-      setError(reason instanceof Error ? reason.message : 'Spotify playback could not start.')
+      setError(reason instanceof Error ? localizeErrorMessage(reason.message, language) : t.errors.playbackStart)
       return
     }
     await save({ ...game, phase: 'listen' })
@@ -247,7 +265,9 @@ export default function App() {
       try {
         await pauseSpotify()
       } catch (reason) {
-        pauseNotice = reason instanceof Error ? `Spotify could not pause the previous track: ${reason.message}` : 'Spotify could not pause the previous track.'
+        pauseNotice = reason instanceof Error
+          ? t.playback.pausePrevious(localizeErrorMessage(reason.message, language))
+          : t.playback.pausePreviousFallback
       }
       setIsPlaying(false)
       setHasPlayed(false)
@@ -259,9 +279,11 @@ export default function App() {
           : song),
         spareSongs: remainingSpareSongs,
       })
-      setPlaybackNotice(pauseNotice || 'Another track is ready. Press Play Song to try it.')
+      setPlaybackNotice(pauseNotice || t.playback.anotherTrack)
     } catch (reason) {
-      setError(reason instanceof Error ? `Could not select another track: ${reason.message}` : 'Could not select another track.')
+      setError(reason instanceof Error
+        ? t.errors.chooseTrack(localizeErrorMessage(reason.message, language))
+        : t.errors.chooseTrackFallback)
     } finally {
       gameActionRef.current = false
       setIsReplacingTrack(false)
@@ -271,11 +293,11 @@ export default function App() {
   const lockAnswer = async (artist: string, title: string, year: string) => {
     if (!game || !activeSong || !currentTeam) return
     if (!artist.trim() && !title.trim() && !year.trim()) {
-      setError('Enter at least one answer before locking.')
+      setError(t.errors.enterAnswer)
       return
     }
     if (year.trim() && !/^\d{4}$/.test(year.trim())) {
-      setError('Enter the year as four digits, or leave it blank.')
+      setError(t.errors.invalidYear)
       return
     }
     const answer: RoundAnswer = {
@@ -297,7 +319,7 @@ export default function App() {
     if (!game || !activeAnswer || !activeSong || !currentTeam) return
     if (activeAnswer.completed) return
     if (answerChoices.artist === null || answerChoices.title === null) {
-      setError('Mark both the artist and song title as correct or wrong.')
+      setError(t.errors.markAnswers)
       return
     }
     const updatedAnswer: RoundAnswer = {
@@ -341,7 +363,7 @@ export default function App() {
       setSpotifySongPool(await getPlaylistSongs(playlistId))
       setError('')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not load tracks from this playlist.')
+      setError(reason instanceof Error ? localizeErrorMessage(reason.message, language) : t.errors.loadTracks)
     } finally {
       setLoadingSongs(false)
     }
@@ -361,7 +383,9 @@ export default function App() {
       try {
         await pauseSpotify()
       } catch (reason) {
-        playbackError = reason instanceof Error ? `Spotify could not be paused: ${reason.message}` : 'Spotify could not be paused.'
+        playbackError = reason instanceof Error
+          ? t.playback.pause(localizeErrorMessage(reason.message, language))
+          : t.playback.pauseFallback
       }
       await writesRef.current
       await db.games.put(current)
@@ -371,7 +395,9 @@ export default function App() {
       setGame(null)
       setError(playbackError)
     } catch (reason) {
-      setError(reason instanceof Error ? `Could not save this game before pausing: ${reason.message}` : 'Could not save this game before pausing.')
+      setError(reason instanceof Error
+        ? t.errors.pauseGame(localizeErrorMessage(reason.message, language))
+        : t.errors.pauseGameFallback)
     } finally {
       gameActionRef.current = false
     }
@@ -381,7 +407,7 @@ export default function App() {
     if (gameActionRef.current) return
     const current = gameRef.current
     if (!current || current.status === 'finished') return
-    const confirmed = window.confirm('Abandon this game?\n\nThis will permanently delete it from this device. You will not be able to resume it later.')
+    const confirmed = window.confirm(t.errors.abandonConfirm)
     if (!confirmed) return
     gameActionRef.current = true
     try {
@@ -390,7 +416,9 @@ export default function App() {
       try {
         await pauseSpotify()
       } catch (reason) {
-        playbackError = reason instanceof Error ? `The game will be deleted, but Spotify could not be paused: ${reason.message}` : 'The game will be deleted, but Spotify could not be paused.'
+        playbackError = reason instanceof Error
+          ? t.playback.deleteButPause(localizeErrorMessage(reason.message, language))
+          : t.playback.deleteButPauseFallback
       }
       await writesRef.current
       await db.games.delete(current.id)
@@ -399,14 +427,16 @@ export default function App() {
       setGame(null)
       setError(playbackError)
     } catch (reason) {
-      setError(reason instanceof Error ? `Could not delete this game: ${reason.message}` : 'Could not delete this game.')
+      setError(reason instanceof Error
+        ? t.errors.deleteGame(localizeErrorMessage(reason.message, language))
+        : t.errors.deleteGameFallback)
     } finally {
       gameActionRef.current = false
     }
   }
 
   const step = game?.phase === 'listen' || game?.phase === 'answer' || game?.phase === 'check'
-    ? `ROUND ${game.currentRoundNumber} / ${game.settings.songsPerTeam}`
+    ? t.header.round(game.currentRoundNumber, game.settings.songsPerTeam)
     : undefined
 
   return (
@@ -420,7 +450,7 @@ export default function App() {
         onPause={game && game.status !== 'finished' ? () => void pauseGame() : undefined}
         onAbandon={game && game.status !== 'finished' ? () => void abandonGame() : undefined}
       />
-      {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
+      {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label={t.errors.dismiss}>×</button></div>}
       {!game ? (
         <HomeScreen
           canContinue={unfinishedGames.length > 0}
@@ -444,10 +474,10 @@ export default function App() {
         <main className="game-layout">
           {game.status === 'playing' && (
             <aside className="game-sidebar">
-              <div className="sidebar-heading"><span>GAME BOARD</span><span className="live-dot">LIVE</span></div>
-              <div className="sidebar-round"><span>ROUND</span><strong>{game.currentRoundNumber}<small> OF {game.settings.songsPerTeam}</small></strong></div>
+              <div className="sidebar-heading"><span>{t.sidebar.board}</span><span className="live-dot">{t.sidebar.live}</span></div>
+              <div className="sidebar-round"><span>{t.sidebar.round}</span><strong>{game.currentRoundNumber}<small> {t.sidebar.of} {game.settings.songsPerTeam}</small></strong></div>
               <Scoreboard teams={sortedTeams} activeTeamId={currentTeam?.id} compact />
-              <div className="sidebar-game-info"><span>{game.spotifyPlaylistName ?? 'TuneLine game'}</span><small>{game.settings.songsPerTeam} SONGS PER TEAM</small></div>
+              <div className="sidebar-game-info"><span>{game.spotifyPlaylistName ?? t.sidebar.game}</span><small>{game.settings.songsPerTeam} {t.sidebar.songsPerTeam}</small></div>
             </aside>
           )}
           <section className={`game-stage ${game.status === 'playing' ? 'game-stage-playing' : 'stage-wide'} ${game.status === 'playing' && game.phase === 'check' ? 'game-stage-playing-result' : ''}`}>
@@ -471,9 +501,11 @@ export default function App() {
                 loadingSongs={loadingSongs}
                 configured={spotifyConfigured()}
                 configurationHelp={import.meta.env.DEV
-                  ? 'Add the Spotify Client ID and redirect URI to .env.local.'
-                  : 'Add the Spotify settings as GitHub repository variables and redeploy.'}
-                onConnect={() => void connectSpotify().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not connect Spotify.'))}
+                  ? t.music.configurationHelpDev
+                  : t.music.configurationHelpProd}
+                onConnect={() => void connectSpotify().catch((reason: unknown) => setError(reason instanceof Error
+                  ? localizeErrorMessage(reason.message, language)
+                  : t.errors.connectSpotify))}
                 onSelectPlaylist={(playlistId) => void loadPlaylist(playlistId)}
                 onSpotifyStart={() => void startGame(false)}
                 onBack={() => updateGame((current) => ({ ...current, phase: 'teams' }))}
@@ -524,8 +556,8 @@ export default function App() {
                 round={game.currentRoundNumber}
                 tolerance={game.settings.yearTolerance}
                 nextLabel={game.currentRoundNumber === game.settings.songsPerTeam && game.currentTeamIndex === game.teams.length - 1
-                  ? 'GAME OVER'
-                  : game.currentTeamIndex + 1 < game.teams.length ? 'NEXT TEAM' : 'NEXT ROUND'}
+                  ? t.check.gameOver
+                  : game.currentTeamIndex + 1 < game.teams.length ? t.check.nextTeam : t.check.nextRound}
                 artistChoice={answerChoices.artist}
                 titleChoice={answerChoices.title}
                 onArtistChoice={(value) => { setAnswerChoices((choices) => ({ ...choices, artist: value })); updateGame((current) => ({ ...current, answers: current.answers.map((answer) => answer.id === activeAnswer.id ? { ...answer, artistCorrect: value } : answer) })) }}

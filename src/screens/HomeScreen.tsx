@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import PrimaryButton from '../components/PrimaryButton'
+import { useLanguage } from '../i18n'
 
 const rules = {
   en: {
@@ -76,13 +77,14 @@ export default function HomeScreen({ canContinue, onStart, onContinue }: {
   onStart: () => void
   onContinue: () => void
 }) {
+  const { language: appLanguage, setLanguage: setAppLanguage, t } = useLanguage()
   const [rulesOpen, setRulesOpen] = useState(false)
-  const [language, setLanguage] = useState<RulesLanguage>('en')
+  const [rulesLanguage, setRulesLanguage] = useState<RulesLanguage>('en')
   const rulesButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const rulesDialogRef = useRef<HTMLElement>(null)
   const wasRulesOpen = useRef(false)
-  const selectedRules = rules[language]
+  const selectedRules = rules[rulesLanguage]
 
   useEffect(() => {
     if (!rulesOpen) {
@@ -116,32 +118,41 @@ export default function HomeScreen({ canContinue, onStart, onContinue }: {
     <>
       <main className="home-screen">
         <section className="home-copy">
-          <p className="eyebrow"><span className="live-dot" /> THE MUSIC TIMELINE GAME</p>
-          <h1>Hear it.<br /><span>Name it.</span><br />Place it.</h1>
-          <p className="home-description">A little music knowledge. A lot of good memories. Take turns naming each track; TuneLine checks your answers and builds a timeline for every team.</p>
+          <div className="home-topline">
+            <p className="eyebrow"><span className="live-dot" /> {t.home.eyebrow}</p>
+            <label className="home-language-picker">
+              <span>{t.common.language}</span>
+              <select aria-label={t.common.language} value={appLanguage} onChange={(event) => setAppLanguage(event.currentTarget.value === 'nl' ? 'nl' : 'en')}>
+                <option value="en">{t.common.english}</option>
+                <option value="nl">{t.common.dutch}</option>
+              </select>
+            </label>
+          </div>
+          <h1>{t.home.headlineHear}<br /><span>{t.home.headlineName}</span><br />{t.home.headlinePlace}</h1>
+          <p className="home-description">{t.home.description}</p>
           <div className="home-actions">
-            <PrimaryButton onClick={onStart}>START A NEW GAME <span>↗</span></PrimaryButton>
-            {canContinue && <PrimaryButton variant="secondary" onClick={onContinue}>CONTINUE GAME <span>↗</span></PrimaryButton>}
+            <PrimaryButton onClick={onStart}>{t.home.start} <span>↗</span></PrimaryButton>
+            {canContinue && <PrimaryButton variant="secondary" onClick={onContinue}>{t.home.continue} <span>↗</span></PrimaryButton>}
             <button
               ref={rulesButtonRef}
               className="button button-quiet rules-open-button"
-              onClick={() => setRulesOpen(true)}
+              onClick={() => { setRulesLanguage(appLanguage); setRulesOpen(true) }}
             >
-              GAME RULES
+              {t.home.rules}
             </button>
           </div>
-          <p className="micro-note"><span className="lock-icon">▣</span> Saved on this device · No account needed</p>
+          <p className="micro-note"><span className="lock-icon">▣</span> {t.home.saved} · {t.home.noAccount}</p>
         </section>
-        <section className="hero-art" aria-label="TuneLine music timeline illustration">
+        <section className="hero-art" aria-label={t.home.illustration}>
           <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
           <div className="hero-disc"><div className="disc-grooves"><span>♫</span></div></div>
           <div className="hero-note note-a">♪</div><div className="hero-note note-b">♫</div>
           <div className="hero-label label-old">1984 <i /> 1999 <i /> 2024</div>
-          <div className="floating-card card-left"><span className="mini-cover">♫</span><span><b>Track #04</b><small>ready to play</small></span><i className="sound-bars"><b /><b /><b /><b /></i></div>
-          <div className="floating-card card-right"><span className="card-check">✓</span><span><b>Nice one!</b><small>2 points earned</small></span></div>
-          <div className="hero-label label-play">PLAY IT. PLACE IT.</div>
+          <div className="floating-card card-left"><span className="mini-cover">♫</span><span><b>{t.home.track}</b><small>{t.home.readyToPlay}</small></span><i className="sound-bars"><b /><b /><b /><b /></i></div>
+          <div className="floating-card card-right"><span className="card-check">✓</span><span><b>{t.home.niceOne}</b><small>{t.home.pointsEarned(2)}</small></span></div>
+          <div className="hero-label label-play">{t.home.playIt}</div>
         </section>
-        <div className="home-foot"><span>01 — LISTEN</span><i /><span>02 — NAME</span><i /><span>03 — PLACE</span><i /><span>04 — CELEBRATE</span></div>
+        <div className="home-foot"><span>01 — {t.home.listen}</span><i /><span>02 — {t.home.name}</span><i /><span>03 — {t.home.place}</span><i /><span>04 — {t.home.celebrate}</span></div>
       </main>
       {rulesOpen && (
         <div className="rules-overlay" onClick={() => setRulesOpen(false)}>
@@ -163,16 +174,16 @@ export default function HomeScreen({ canContinue, onStart, onContinue }: {
                 ref={closeButtonRef}
                 className="rules-close"
                 onClick={() => setRulesOpen(false)}
-                aria-label="Close game rules"
+                aria-label={t.home.closeRules}
               >
                 ×
               </button>
             </div>
             <label className="rules-language">
               <span>{selectedRules.languageLabel}</span>
-              <select value={language} onChange={(event) => {
+              <select value={rulesLanguage} onChange={(event) => {
                 const value = event.currentTarget.value
-                if (value === 'en' || value === 'nl' || value === 'es' || value === 'de' || value === 'fr') setLanguage(value)
+                if (value === 'en' || value === 'nl' || value === 'es' || value === 'de' || value === 'fr') setRulesLanguage(value)
               }}>
                 <option value="en">English</option>
                 <option value="nl">Nederlands</option>
@@ -192,7 +203,7 @@ export default function HomeScreen({ canContinue, onStart, onContinue }: {
           </section>
         </div>
       )}
-      <footer className="site-footer"><span>© TUNELINE — A GAME FOR GOOD TUNES</span><span>MADE FOR THE MOMENTS BETWEEN THE SONGS <i>✳</i></span></footer>
+      <footer className="site-footer"><span>© TUNELINE — {t.home.footer}</span><span>{t.home.footerTagline} <i>✳</i></span></footer>
     </>
   )
 }
