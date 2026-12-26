@@ -3,7 +3,7 @@ import type { SpotifyPlaylist } from '../services/spotifyApi'
 import PrimaryButton from '../components/PrimaryButton'
 import type { Game } from '../models/gameTypes'
 
-export default function MusicScreen({ game, connected, playlists, selectedPlaylist, trackCount, loadingPlaylists, loadingSongs, configured, configurationHelp, onConnect, onSelectPlaylist, onDemo, onSpotifyStart, onBack }: {
+export default function MusicScreen({ game, connected, playlists, selectedPlaylist, trackCount, loadingPlaylists, loadingSongs, configured, configurationHelp, onConnect, onSelectPlaylist, onSpotifyStart, onBack }: {
   game: Game
   connected: boolean
   playlists: SpotifyPlaylist[]
@@ -15,7 +15,6 @@ export default function MusicScreen({ game, connected, playlists, selectedPlayli
   configurationHelp: string
   onConnect: () => void
   onSelectPlaylist: (playlistId: string) => void
-  onDemo: () => void
   onSpotifyStart: () => void
   onBack: () => void
 }) {
@@ -25,7 +24,7 @@ export default function MusicScreen({ game, connected, playlists, selectedPlayli
     <div className="stage-content music-content">
       <div className="step-kicker">02 / MUSIC SOURCE</div>
       <h2>Choose your soundtrack.</h2>
-      <p className="stage-description">Connect Spotify for a unique set of tracks, or try a demo game with sample songs.</p>
+      <p className="stage-description">Connect Spotify and choose a playlist for your game.</p>
       <div className="music-options">
         <article className="music-option spotify-option">
           <div className="music-option-icon spotify-icon">◖</div>
@@ -63,11 +62,6 @@ export default function MusicScreen({ game, connected, playlists, selectedPlayli
               <PrimaryButton disabled={!selectedPlaylist || loadingSongs || trackCount < required} onClick={onSpotifyStart}>DEAL THE TRACKS <span>↗</span></PrimaryButton>
             </div>
           )}
-        </article>
-        <article className="music-option demo-option">
-          <div className="music-option-icon demo-icon">♫</div>
-          <div className="music-option-copy"><span className="option-tag">NO SPOTIFY NEEDED</span><h3>Play the demo</h3><p>Explore every round and timeline screen using sample tracks. Demo tracks repeat between teams.</p></div>
-          <PrimaryButton variant="secondary" onClick={onDemo}>USE DEMO TRACKS <span>↗</span></PrimaryButton>
         </article>
       </div>
       <div className="stage-actions"><PrimaryButton variant="quiet" onClick={onBack}>← BACK TO TEAMS</PrimaryButton></div>

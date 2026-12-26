@@ -75,6 +75,7 @@ export interface Game {
   settings: GameSettings
   teams: Team[]
   songs: Song[]
+  spareSongs?: Song[]
   answers: RoundAnswer[]
   currentTeamIndex: number
   currentRoundNumber: number

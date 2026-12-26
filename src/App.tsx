@@ -70,6 +70,7 @@ export default function App() {
   const [loadingSongs, setLoadingSongs] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [hasPlayed, setHasPlayed] = useState(false)
+  const [isReplacingTrack, setIsReplacingTrack] = useState(false)
   const [playbackNotice, setPlaybackNotice] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(20)
   const [answerChoices, setAnswerChoices] = useState<{ artist: boolean | null; title: boolean | null }>({ artist: null, title: null })
@@ -188,7 +189,9 @@ export default function App() {
   const startGame = async (demo: boolean) => {
     if (!game) return
     const songsNeeded = game.settings.numberOfTeams * game.settings.songsPerTeam
-    const source = demo ? makeDemoSongs(game.teams, game.settings.songsPerTeam) : shuffle(spotifySongPool).slice(0, songsNeeded)
+    const shuffledSpotifySongs = shuffle(spotifySongPool)
+    const source = demo ? makeDemoSongs(game.teams, game.settings.songsPerTeam) : shuffledSpotifySongs.slice(0, songsNeeded)
+    const spareSongs = demo ? [] : shuffledSpotifySongs.slice(songsNeeded)
     if (source.length < songsNeeded) {
       setError(`This playlist has ${source.length} usable tracks; ${songsNeeded} are needed. Choose a larger playlist.`)
       return
@@ -203,6 +206,7 @@ export default function App() {
       status: 'playing',
       phase: 'ready',
       songs: assignedSongs,
+      spareSongs,
       answers: [],
       currentTeamIndex: 0,
       currentRoundNumber: 1,
@@ -229,6 +233,39 @@ export default function App() {
       return
     }
     await save({ ...game, phase: 'listen' })
+  }
+
+  const chooseAnotherTrack = async () => {
+    if (gameActionRef.current || !game || !activeSong || !currentTeam) return
+    const [replacement, ...remainingSpareSongs] = game.spareSongs ?? []
+    if (!replacement) return
+
+    gameActionRef.current = true
+    setIsReplacingTrack(true)
+    try {
+      let pauseNotice = ''
+      try {
+        await pauseSpotify()
+      } catch (reason) {
+        pauseNotice = reason instanceof Error ? `Spotify could not pause the previous track: ${reason.message}` : 'Spotify could not pause the previous track.'
+      }
+      setIsPlaying(false)
+      setHasPlayed(false)
+      setSecondsLeft(game.settings.fragmentDuration)
+      await save({
+        ...game,
+        songs: game.songs.map((song) => song.id === activeSong.id
+          ? { ...replacement, id: freshId(), teamId: currentTeam.id }
+          : song),
+        spareSongs: remainingSpareSongs,
+      })
+      setPlaybackNotice(pauseNotice || 'Another track is ready. Press Play Song to try it.')
+    } catch (reason) {
+      setError(reason instanceof Error ? `Could not select another track: ${reason.message}` : 'Could not select another track.')
+    } finally {
+      gameActionRef.current = false
+      setIsReplacingTrack(false)
+    }
   }
 
   const lockAnswer = async (artist: string, title: string, year: string) => {
@@ -438,7 +475,6 @@ export default function App() {
                   : 'Add the Spotify settings as GitHub repository variables and redeploy.'}
                 onConnect={() => void connectSpotify().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not connect Spotify.'))}
                 onSelectPlaylist={(playlistId) => void loadPlaylist(playlistId)}
-                onDemo={() => void startGame(true)}
                 onSpotifyStart={() => void startGame(false)}
                 onBack={() => updateGame((current) => ({ ...current, phase: 'teams' }))}
               />
@@ -461,8 +497,11 @@ export default function App() {
                 secondsLeft={secondsLeft}
                 isPlaying={isPlaying}
                 hasPlayed={hasPlayed}
+                hasAlternativeTracks={Boolean(game.spareSongs?.length)}
+                isReplacingTrack={isReplacingTrack}
                 playbackNotice={playbackNotice}
                 onPlay={() => void startListening()}
+                onReplaceTrack={() => void chooseAnotherTrack()}
                 onContinue={() => updateGame((current) => ({ ...current, phase: 'answer' }))}
               />
             )}
