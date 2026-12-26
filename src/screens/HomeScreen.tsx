@@ -10,7 +10,7 @@ const rules = {
     steps: [
       ['Listen', 'Teams take turns listening to a music fragment.'],
       ['Guess', 'Enter the artist, song title, and release year, then lock your answers.'],
-      ['Reveal', 'Compare with the official answers. Your team marks Artist and Title correct or incorrect; TuneLine checks the year using your chosen tolerance.'],
+      ['Reveal', 'TuneLine suggests matches for Artist and Title, including typos, phonetic spellings, and omitted featured artists. It also checks Spotify’s year. Your team can adjust any result.'],
       ['Score', 'Earn 1 point each for Artist, Title, and Year. A correct year also earns a timeline card and 1 bonus point — up to 4 points per song.'],
       ['Grow your team timeline', 'Each team gets its own timeline. TuneLine places earned cards in order by the song’s actual release year.'],
       ['Win', 'The highest total wins. If teams tie on points, the longer timeline wins; if still tied, it’s a draw.'],
@@ -23,8 +23,8 @@ const rules = {
     steps: [
       ['Luister', 'Teams luisteren om de beurt naar een muziekfragment.'],
       ['Raad', 'Vul artiest, titel en jaartal in en leg jullie antwoord vast.'],
-      ['Onthul', 'Vergelijk jullie antwoorden met de juiste antwoorden. Beoordeel samen artiest en titel; TuneLine controleert automatisch of het jaartal binnen de gekozen marge valt.'],
-      ['Scoor punten', 'Jullie krijgen 1 punt voor elk goed antwoord: artiest, titel en jaartal. Raden jullie het jaartal binnen de marge, dan verdienen jullie ook een tijdlijnkaart en een bonuspunt: maximaal 4 punten per nummer.'],
+      ['Onthul', 'TuneLine stelt artiest en titel voor, ook bij spelfouten, fonetische schrijfwijzen of weggelaten gastartiesten. Het controleert ook het Spotify-jaartal. Jullie kunnen elke beoordeling aanpassen.'],
+      ['Scoor punten', 'Jullie krijgen 1 punt voor elk goed antwoord: artiest, titel en jaartal. Een goedgekeurd jaartal levert ook een tijdlijnkaart en bonuspunt op: maximaal 4 punten per nummer.'],
       ['Bouw jullie tijdlijn', 'Elk team bouwt een eigen tijdlijn. TuneLine zet verdiende tijdlijnkaarten op volgorde van het uitgavejaar.'],
       ['Win', 'Het team met de meeste punten wint. Bij een gelijke score wint het team met de meeste tijdlijnkaarten. Is het aantal kaarten ook gelijk, dan is het gelijkspel.'],
     ],

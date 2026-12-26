@@ -38,6 +38,7 @@ export interface Song {
   id: string
   spotifyUri?: string
   artist: string
+  artistNames?: string[]
   title: string
   releaseYear: number
   fragmentStartMs: number

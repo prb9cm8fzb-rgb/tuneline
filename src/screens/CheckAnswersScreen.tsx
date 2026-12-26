@@ -14,7 +14,7 @@ function CheckToggle({ value, onChange }: { value: boolean | null; onChange: (va
   )
 }
 
-export default function CheckAnswersScreen({ answer, song, team, round, tolerance, nextLabel, artistChoice, titleChoice, onArtistChoice, onTitleChoice, onLock, onNext }: {
+export default function CheckAnswersScreen({ answer, song, team, round, tolerance, nextLabel, artistChoice, titleChoice, yearChoice, onArtistChoice, onTitleChoice, onYearChoice, onLock, onNext }: {
   answer: RoundAnswer
   song: Song
   team: Team
@@ -23,13 +23,16 @@ export default function CheckAnswersScreen({ answer, song, team, round, toleranc
   nextLabel: string
   artistChoice: boolean | null
   titleChoice: boolean | null
+  yearChoice: boolean | null
   onArtistChoice: (value: boolean) => void
   onTitleChoice: (value: boolean) => void
+  onYearChoice: (value: boolean) => void
   onLock: () => void
   onNext: () => void
 }) {
   const { t } = useLanguage()
-  const yearCorrect = isYearCorrect(answer.enteredYear, song.releaseYear, tolerance)
+  const automaticallyCorrectYear = isYearCorrect(answer.enteredYear, song.releaseYear, tolerance)
+  const displayedYearCorrect = answer.completed ? answer.yearCorrect ?? false : yearChoice ?? automaticallyCorrectYear
   const rows = [
     { label: t.check.artist, entered: answer.enteredArtist, official: song.artist, correct: answer.completed ? answer.artistCorrect : artistChoice, onChange: onArtistChoice },
     { label: t.check.songTitle, entered: answer.enteredTitle, official: song.title, correct: answer.completed ? answer.titleCorrect : titleChoice, onChange: onTitleChoice },
@@ -66,7 +69,9 @@ export default function CheckAnswersScreen({ answer, song, team, round, toleranc
           <div className="comparison-label">{t.check.year}<small>{t.check.accepted}: {tolerance === 0 ? t.check.exactYear : t.check.toleranceYear(tolerance)}</small></div>
           <b>{answer.enteredYear ?? '—'}</b>
           <b>{song.releaseYear}</b>
-          <strong className={(answer.completed ? answer.yearCorrect : yearCorrect) ? 'result-correct' : 'result-wrong'}>{(answer.completed ? answer.yearCorrect : yearCorrect) ? '✓' : '×'}</strong>
+          {answer.completed
+            ? <strong className={displayedYearCorrect ? 'result-correct' : 'result-wrong'}>{displayedYearCorrect ? '✓' : '×'}</strong>
+            : <CheckToggle value={displayedYearCorrect} onChange={onYearChoice} />}
         </div>
       </div>
       {answer.completed ? (

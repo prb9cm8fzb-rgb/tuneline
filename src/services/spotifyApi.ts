@@ -91,6 +91,7 @@ export async function getPlaylistSongs(playlistId: string): Promise<Song[]> {
         id: track.id,
         spotifyUri: track.uri,
         artist: track.artists.map((artist) => artist.name).join(', '),
+        artistNames: track.artists.map((artist) => artist.name),
         title: track.name,
         releaseYear: year,
         fragmentStartMs: 30_000,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Game, GameSettings, RoundAnswer, Song, Team } from './models/gameTypes'
 import {
-  isYearCorrect, makeDemoSongs, scoreAnswer, teamColors,
+  isAnswerCorrect, isYearCorrect, makeDemoSongs, scoreAnswer, teamColors,
 } from './store/gameStore'
 import { db } from './services/database'
 import { completeSpotifyAuth, connectSpotify, getSpotifyToken, spotifyConfigured } from './services/spotifyAuth'
@@ -79,7 +79,7 @@ export default function App() {
   const [isReplacingTrack, setIsReplacingTrack] = useState(false)
   const [playbackNotice, setPlaybackNotice] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(20)
-  const [answerChoices, setAnswerChoices] = useState<{ artist: boolean | null; title: boolean | null }>({ artist: null, title: null })
+  const [answerChoices, setAnswerChoices] = useState<{ artist: boolean | null; title: boolean | null; year: boolean | null }>({ artist: null, title: null, year: null })
   const [error, setError] = useState('')
 
   const save = useCallback(async (nextGame: Game) => {
@@ -175,13 +175,14 @@ export default function App() {
   ) : [], [game])
 
   useEffect(() => {
-    if (game?.phase === 'check' && activeAnswer) {
+    if (game?.phase === 'check' && activeAnswer && activeSong) {
       setAnswerChoices({
-        artist: activeAnswer.artistCorrect ?? null,
-        title: activeAnswer.titleCorrect ?? null,
+        artist: activeAnswer.artistCorrect ?? isAnswerCorrect(activeAnswer.enteredArtist, activeSong.artist, 'artist', activeSong.artistNames),
+        title: activeAnswer.titleCorrect ?? isAnswerCorrect(activeAnswer.enteredTitle, activeSong.title, 'title'),
+        year: activeAnswer.yearCorrect ?? isYearCorrect(activeAnswer.enteredYear, activeSong.releaseYear, game.settings.yearTolerance),
       })
     }
-  }, [game?.phase, activeAnswer?.id])
+  }, [game?.phase, activeAnswer?.id, activeAnswer?.yearCorrect, activeSong?.releaseYear, game?.settings.yearTolerance])
 
   const startSetup = async () => {
     const initial: Game = {
@@ -300,6 +301,10 @@ export default function App() {
       setError(t.errors.invalidYear)
       return
     }
+    const enteredYear = year.trim() ? Number(year.trim()) : undefined
+    const artistCorrect = isAnswerCorrect(artist, activeSong.artist, 'artist', activeSong.artistNames)
+    const titleCorrect = isAnswerCorrect(title, activeSong.title, 'title')
+    const yearCorrect = isYearCorrect(enteredYear, activeSong.releaseYear, game.settings.yearTolerance)
     const answer: RoundAnswer = {
       id: freshId(),
       teamId: currentTeam.id,
@@ -307,18 +312,25 @@ export default function App() {
       roundNumber: game.currentRoundNumber,
       enteredArtist: artist.trim(),
       enteredTitle: title.trim(),
-      enteredYear: year.trim() ? Number(year.trim()) : undefined,
+      enteredYear,
+      artistCorrect,
+      titleCorrect,
+      yearCorrect,
       score: 0,
       completed: false,
     }
-    setAnswerChoices({ artist: null, title: null })
+    setAnswerChoices({
+      artist: artistCorrect,
+      title: titleCorrect,
+      year: yearCorrect,
+    })
     await save({ ...game, phase: 'check', answerDraft: undefined, answers: [...game.answers, answer] })
   }
 
   const finishCheck = async () => {
     if (!game || !activeAnswer || !activeSong || !currentTeam) return
     if (activeAnswer.completed) return
-    if (answerChoices.artist === null || answerChoices.title === null) {
+    if (answerChoices.artist === null || answerChoices.title === null || answerChoices.year === null) {
       setError(t.errors.markAnswers)
       return
     }
@@ -326,7 +338,7 @@ export default function App() {
       ...activeAnswer,
       artistCorrect: answerChoices.artist,
       titleCorrect: answerChoices.title,
-      yearCorrect: isYearCorrect(activeAnswer.enteredYear, activeSong.releaseYear, game.settings.yearTolerance),
+      yearCorrect: answerChoices.year,
       completed: true,
     }
     updatedAnswer.score = scoreAnswer(updatedAnswer)
@@ -560,8 +572,10 @@ export default function App() {
                   : game.currentTeamIndex + 1 < game.teams.length ? t.check.nextTeam : t.check.nextRound}
                 artistChoice={answerChoices.artist}
                 titleChoice={answerChoices.title}
+                yearChoice={answerChoices.year}
                 onArtistChoice={(value) => { setAnswerChoices((choices) => ({ ...choices, artist: value })); updateGame((current) => ({ ...current, answers: current.answers.map((answer) => answer.id === activeAnswer.id ? { ...answer, artistCorrect: value } : answer) })) }}
                 onTitleChoice={(value) => { setAnswerChoices((choices) => ({ ...choices, title: value })); updateGame((current) => ({ ...current, answers: current.answers.map((answer) => answer.id === activeAnswer.id ? { ...answer, titleCorrect: value } : answer) })) }}
+                onYearChoice={(value) => { setAnswerChoices((choices) => ({ ...choices, year: value })); updateGame((current) => ({ ...current, answers: current.answers.map((answer) => answer.id === activeAnswer.id ? { ...answer, yearCorrect: value } : answer) })) }}
                 onLock={() => void finishCheck()}
                 onNext={() => void nextRound()}
               />
