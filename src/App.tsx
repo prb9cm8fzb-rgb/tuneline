@@ -239,8 +239,8 @@ export default function App() {
     setError('')
     try {
       if (activeSong.spotifyUri) {
-        await playSpotifyFragment(activeSong.spotifyUri, activeSong.fragmentStartMs)
-        setPlaybackNotice(t.playback.playing)
+        const confirmed = await playSpotifyFragment(activeSong.spotifyUri, activeSong.fragmentStartMs)
+        setPlaybackNotice(confirmed ? t.playback.playing : t.playback.unconfirmed)
       }
       setIsPlaying(true)
       setHasPlayed(true)

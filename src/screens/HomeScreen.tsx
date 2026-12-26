@@ -21,12 +21,12 @@ const rules = {
     subtitle: 'TuneLine in zes korte stappen.',
     languageLabel: 'TAAL',
     steps: [
-      ['Luister', 'De teams luisteren om de beurt naar een muziekfragment.'],
-      ['Raad', 'Vul artiest, songtitel en releasejaar in en vergrendel je antwoorden.'],
-      ['Onthul', 'Vergelijk met de officiële antwoorden. Je team markeert artiest en titel als goed of fout; TuneLine controleert het jaar met de gekozen marge.'],
-      ['Scoor', 'Verdien 1 punt voor artiest, titel en jaar. Een goed jaar levert ook een tijdlijnkaart en 1 bonuspunt op — maximaal 4 punten per nummer.'],
-      ['Bouw jullie eigen tijdlijn', 'Elk team heeft een eigen tijdlijn. TuneLine zet verdiende kaarten op volgorde van het echte releasejaar.'],
-      ['Win', 'De hoogste totaalscore wint. Bij gelijke punten wint de langste tijdlijn; is die ook gelijk, dan is het gelijkspel.'],
+      ['Luister', 'Teams luisteren om de beurt naar een muziekfragment.'],
+      ['Raad', 'Vul artiest, titel en jaartal in en leg jullie antwoord vast.'],
+      ['Onthul', 'Vergelijk jullie antwoorden met de juiste antwoorden. Beoordeel samen artiest en titel; TuneLine controleert automatisch of het jaartal binnen de gekozen marge valt.'],
+      ['Scoor punten', 'Jullie krijgen 1 punt voor elk goed antwoord: artiest, titel en jaartal. Raden jullie het jaartal binnen de marge, dan verdienen jullie ook een tijdlijnkaart en een bonuspunt: maximaal 4 punten per nummer.'],
+      ['Bouw jullie tijdlijn', 'Elk team bouwt een eigen tijdlijn. TuneLine zet verdiende tijdlijnkaarten op volgorde van het uitgavejaar.'],
+      ['Win', 'Het team met de meeste punten wint. Bij een gelijke score wint het team met de meeste tijdlijnkaarten. Is het aantal kaarten ook gelijk, dan is het gelijkspel.'],
     ],
   },
   es: {
